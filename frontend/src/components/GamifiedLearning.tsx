@@ -1,11 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import { 
   Trophy, Brain, Timer, Star, Play, RotateCcw, 
-  ChevronLeft, Zap, Target, Award, Flame, Heart
+  ChevronLeft, Zap, Target, Award, Flame, Heart,
+  Code2, Bug
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import CodingChallengeGame from './gamified/CodingChallengeGame';
+import AptitudeArenaGame from './gamified/AptitudeArenaGame';
+import DebuggingDetectiveGame from './gamified/DebuggingDetectiveGame';
 
-type GameType = 'memory' | 'math' | 'pattern' | null;
+type GameType = 'memory' | 'math' | 'pattern' | 'coding' | 'aptitude' | 'debugging' | null;
 
 export default function GamifiedLearning() {
   const [activeGame, setActiveGame] = useState<GameType>(null);
@@ -14,13 +18,24 @@ export default function GamifiedLearning() {
   const [xp, setXp] = useState(0);
 
   const addXp = (amount: number) => {
-    const newXp = xp + amount;
-    if (newXp >= level * 100) {
-      setLevel(level + 1);
-      setXp(newXp - (level * 100));
-    } else {
-      setXp(newXp);
+    let nextLevel = level;
+    let nextXp = xp + amount;
+    while (nextXp >= nextLevel * 100) {
+      nextXp -= nextLevel * 100;
+      nextLevel += 1;
     }
+    setLevel(nextLevel);
+    setXp(nextXp);
+  };
+
+  const handleOpenGame = (game: Exclude<GameType, null>) => {
+    setScore(0);
+    setActiveGame(game);
+  };
+
+  const handleExitGame = () => {
+    setActiveGame(null);
+    setScore(0);
   };
 
   return (
@@ -79,7 +94,7 @@ export default function GamifiedLearning() {
               description="Test your short-term memory by matching pairs of educational icons."
               icon={Target}
               color="bg-blue-500"
-              onClick={() => setActiveGame('memory')}
+              onClick={() => handleOpenGame('memory')}
               difficulty="Easy"
               xpReward="50 XP"
             />
@@ -88,7 +103,7 @@ export default function GamifiedLearning() {
               description="Solve as many arithmetic problems as you can in 60 seconds."
               icon={Zap}
               color="bg-orange-500"
-              onClick={() => setActiveGame('math')}
+              onClick={() => handleOpenGame('math')}
               difficulty="Medium"
               xpReward="100 XP"
             />
@@ -97,9 +112,36 @@ export default function GamifiedLearning() {
               description="Watch a sequence of lights and repeat them in the correct order."
               icon={Award}
               color="bg-purple-500"
-              onClick={() => setActiveGame('pattern')}
+              onClick={() => handleOpenGame('pattern')}
               difficulty="Hard"
               xpReward="150 XP"
+            />
+            <GameCard 
+              title="Coding Challenge"
+              description="Predict outputs and answer Python, Java, and C++ MCQs across three levels."
+              icon={Code2}
+              color="bg-emerald-500"
+              onClick={() => handleOpenGame('coding')}
+              difficulty="Beginner - Advanced"
+              xpReward="120 XP"
+            />
+            <GameCard 
+              title="Aptitude Arena"
+              description="Race the 90-second clock across quant, logic, verbal, series, and probability."
+              icon={Timer}
+              color="bg-indigo-500"
+              onClick={() => handleOpenGame('aptitude')}
+              difficulty="Timed"
+              xpReward="150 XP"
+            />
+            <GameCard 
+              title="Debugging Detective"
+              description="Spot the buggy line of code and pick the right fix in Python, Java, and C++."
+              icon={Bug}
+              color="bg-rose-500"
+              onClick={() => handleOpenGame('debugging')}
+              difficulty="Beginner - Advanced"
+              xpReward="180 XP"
             />
           </motion.div>
         ) : (
@@ -111,7 +153,7 @@ export default function GamifiedLearning() {
           >
             <div className="flex items-center justify-between mb-8">
               <button 
-                onClick={() => setActiveGame(null)}
+                onClick={handleExitGame}
                 className="flex items-center gap-2 text-gray-500 font-bold hover:text-gray-900 transition-colors"
               >
                 <ChevronLeft size={20} />
@@ -129,6 +171,27 @@ export default function GamifiedLearning() {
               {activeGame === 'memory' && <MemoryGame onWin={(s) => { setScore(s); addXp(50); }} />}
               {activeGame === 'math' && <MathGame onEnd={(s) => { setScore(s); addXp(s * 10); }} />}
               {activeGame === 'pattern' && <PatternGame onEnd={(s) => { setScore(s); addXp(s * 20); }} />}
+              {activeGame === 'coding' && (
+                <CodingChallengeGame
+                  onScoreChange={setScore}
+                  onEnd={(s, xpEarned) => { setScore(s); addXp(xpEarned); }}
+                  onExit={handleExitGame}
+                />
+              )}
+              {activeGame === 'aptitude' && (
+                <AptitudeArenaGame
+                  onScoreChange={setScore}
+                  onEnd={(s, xpEarned) => { setScore(s); addXp(xpEarned); }}
+                  onExit={handleExitGame}
+                />
+              )}
+              {activeGame === 'debugging' && (
+                <DebuggingDetectiveGame
+                  onScoreChange={setScore}
+                  onEnd={(s, xpEarned) => { setScore(s); addXp(xpEarned); }}
+                  onExit={handleExitGame}
+                />
+              )}
             </div>
           </motion.div>
         )}
